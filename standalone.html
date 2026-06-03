@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>衣服搭配系统 - 独立版</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Microsoft YaHei', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding-bottom: 100px;
+    }
+    .header {
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      color: white;
+      text-align: center;
+      padding: 30px 20px;
+      margin-bottom: 30px;
+    }
+    .header h1 { font-size: 2rem; margin-bottom: 10px; }
+    .header p { opacity: 0.9; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      padding: 30px;
+      margin-bottom: 30px;
+    }
+    .tab-container {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+      background: white;
+      padding: 10px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    .tab-item {
+      flex: 1;
+      padding: 15px 30px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      color: #666;
+      border-radius: 12px;
+      transition: all 0.3s;
+      text-align: center;
+    }
+    .tab-item.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .form-group { margin-bottom: 20px; }
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #333;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      width: 100%;
+      padding: 15px;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,0.4); }
+    .btn-success {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      color: white;
+    }
+    .btn-secondary { background: #f5f5f5; color: #666; }
+    .btn-danger { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .cloth-item {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .cloth-item:hover { transform: translateY(-5px); }
+    .cloth-item.selected { border: 3px solid #667eea; }
+    .cloth-item img { width: 100%; height: 220px; object-fit: cover; }
+    .cloth-info { padding: 15px; }
+    .cloth-name { font-weight: 600; color: #333; }
+    .cloth-category { font-size: 12px; color: #999; }
+    .delete-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 32px;
+      height: 32px;
+      background: rgba(245,108,108,0.95);
+      border: none;
+      border-radius: 50%;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      opacity: 0;
+      transition: all 0.3s;
+    }
+    .cloth-item:hover .delete-btn { opacity: 1; }
+    .upload-area {
+      border: 3px dashed #ddd;
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: #fafafa;
+    }
+    .upload-area:hover { border-color: #667eea; }
+    .upload-icon { font-size: 64px; margin-bottom: 15px; }
+    .preview-image { max-width: 100%; max-height: 300px; border-radius: 8px; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+    .empty-icon { font-size: 80px; margin-bottom: 20px; }
+    .category-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+    }
+    .category-tab {
+      padding: 10px 20px;
+      border-radius: 25px;
+      background: #f5f5f5;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .category-tab.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .matching-categories {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .category-box {
+      background: #f9f9f9;
+      border-radius: 12px;
+      padding: 15px;
+    }
+    .category-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .selected-info { font-size: 12px; color: #667eea; }
+    .category-clothes { display: flex; flex-wrap: wrap; gap: 10px; }
+    .category-clothes .cloth-item { width: calc(50% - 5px); }
+    .category-clothes .cloth-item img { height: 100px; }
+    .model-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(180deg, #e8f4fd 0%, #f5f5f5 100%);
+      border-radius: 16px;
+      padding: 40px;
+      min-height: 400px;
+    }
+    .model-avatar { font-size: 60px; margin-bottom: 10px; }
+    .model-body {
+      position: relative;
+      width: 150px;
+      height: 260px;
+      background: rgba(200,200,200,0.3);
+      border-radius: 75px 75px 20px 20px;
+    }
+    .model-placeholder {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #999;
+      font-size: 14px;
+    }
+    .cloth-layer {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .bottom-layer { bottom: 0; height: 130px; }
+    .top-layer { top: 0; height: 150px; }
+    .outerwear-layer { top: -10px; width: 110%; left: -5%; height: 200px; }
+    .accessory-layer { top: -20px; left: -25%; width: 150%; height: 60px; }
+    .shoes-layer { bottom: 0; height: 50px; }
+    .outfit-display {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .matching-item { text-align: center; }
+    .matching-item img {
+      width: 150px;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    .matching-item .label {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #666;
+    }
+    .preview-actions {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .saved-matches {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .saved-match {
+      background: #f9f9f9;
+      border-radius: 12px;
+      padding: 15px;
+    }
+    .match-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .match-items { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mini-item { text-align: center; }
+    .mini-item img { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; }
+    .mini-label { font-size: 10px; color: #666; margin-top: 4px; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      z-index: 1000;
+      animation: fadeInOut 2s ease-in-out;
+    }
+    @keyframes fadeInOut {
+      0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+      20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+      80% { opacity: 1; transform: translateX(-50%) translateY(0); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="header">
+      <h1>👔 衣服搭配系统</h1>
+      <p>随时随地管理您的衣橱</p>
+    </div>
+
+    <div class="container">
+      <div class="tab-container">
+        <div class="tab-item" :class="{ active: activeTab === 'upload' }" @click="activeTab = 'upload'">📤 上传衣服</div>
+        <div class="tab-item" :class="{ active: activeTab === 'wardrobe' }" @click="activeTab = 'wardrobe'">🗄️ 我的衣柜</div>
+        <div class="tab-item" :class="{ active: activeTab === 'match' }" @click="activeTab = 'match'">👗 搭配中心</div>
+      </div>
+
+      <!-- 上传衣服 -->
+      <div v-if="activeTab === 'upload'" class="card">
+        <h2>上传新衣服</h2>
+        <div class="form-group">
+          <label>衣服名称</label>
+          <input v-model="clothName" type="text" placeholder="请输入衣服名称" />
+        </div>
+        <div class="form-group">
+          <label>选择分类</label>
+          <select v-model="selectedCategory">
+            <option value="">请选择分类</option>
+            <option v-for="cat in categories" :key="cat.value" :value="cat.value">{{ cat.label }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>上传图片</label>
+          <div class="upload-area" :class="{ 'has-image': imagePreview }" @click="triggerUpload">
+            <input ref="fileInput" type="file" accept="image/*" @change="handleFileSelect" style="display: none;" />
+            <div v-if="!imagePreview">
+              <div class="upload-icon">📷</div>
+              <p>点击上传图片</p>
+            </div>
+            <img v-else :src="imagePreview" class="preview-image" />
+          </div>
+        </div>
+        <button class="btn btn-primary" :disabled="!canSubmit" @click="submitCloth">上传衣服</button>
+      </div>
+
+      <!-- 我的衣柜 -->
+      <div v-else-if="activeTab === 'wardrobe'" class="card">
+        <h2>我的衣柜</h2>
+        <div class="category-tabs">
+          <div class="category-tab" :class="{ active: filterCategory === '' }" @click="filterCategory = ''">全部</div>
+          <div v-for="cat in categories" :key="cat.value" class="category-tab" :class="{ active: filterCategory === cat.value }" @click="filterCategory = cat.value">{{ cat.label }}</div>
+        </div>
+        <div v-if="filteredClothes.length === 0" class="empty-state">
+          <div class="empty-icon">👔</div>
+          <p>衣柜空空如也，快去上传衣服吧！</p>
+        </div>
+        <div v-else class="grid">
+          <div v-for="cloth in filteredClothes" :key="cloth.id" class="cloth-item">
+            <img :src="cloth.image" :alt="cloth.name" />
+            <div class="cloth-info">
+              <div class="cloth-name">{{ cloth.name }}</div>
+              <div class="cloth-category">{{ getCategoryLabel(cloth.category) }}</div>
+            </div>
+            <button class="delete-btn" @click.stop="handleDelete(cloth.id)">×</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 搭配中心 -->
+      <div v-else-if="activeTab === 'match'" class="card">
+        <h2>搭配中心</h2>
+        
+        <div class="matching-categories">
+          <div v-for="cat in matchCategories" :key="cat.value" class="category-box">
+            <div class="category-header">
+              <span>{{ cat.label }}</span>
+              <span class="selected-info" v-if="selectedClothes[cat.value]">✓ {{ selectedClothes[cat.value]?.name }}</span>
+            </div>
+            <div v-if="getClothesByCategory(cat.value).length === 0" style="text-align: center; padding: 20px; color: #999; font-size: 13px;">暂无{{ cat.label }}</div>
+            <div v-else class="category-clothes">
+              <div v-for="cloth in getClothesByCategory(cat.value)" :key="cloth.id" class="cloth-item" :class="{ selected: selectedClothes[cat.value]?.id === cloth.id }" @click="selectCloth(cat.value, cloth)">
+                <img :src="cloth.image" :alt="cloth.name" />
+                <div class="cloth-info"><div class="cloth-name">{{ cloth.name }}</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 30px; margin-bottom: 20px;">👗 试穿效果</h3>
+        <div class="model-container">
+          <div class="model-avatar">👤</div>
+          <div class="model-body">
+            <img v-if="selectedClothes.shoes" :src="selectedClothes.shoes.image" class="cloth-layer shoes-layer" />
+            <img v-if="selectedClothes.bottom" :src="selectedClothes.bottom.image" class="cloth-layer bottom-layer" />
+            <img v-if="selectedClothes.top" :src="selectedClothes.top.image" class="cloth-layer top-layer" />
+            <img v-if="selectedClothes.outerwear" :src="selectedClothes.outerwear.image" class="cloth-layer outerwear-layer" />
+            <img v-if="selectedClothes.accessory" :src="selectedClothes.accessory.image" class="cloth-layer accessory-layer" />
+            <div v-if="!hasSelection" class="model-placeholder">选择衣服试穿</div>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 30px; margin-bottom: 20px;">📦 单品展示</h3>
+        <div class="outfit-display">
+          <div v-if="selectedClothes.outerwear" class="matching-item">
+            <img :src="selectedClothes.outerwear.image" :alt="selectedClothes.outerwear.name" />
+            <div class="label">外套</div>
+          </div>
+          <div v-if="selectedClothes.top" class="matching-item">
+            <img :src="selectedClothes.top.image" :alt="selectedClothes.top.name" />
+            <div class="label">上衣</div>
+          </div>
+          <div v-if="selectedClothes.bottom" class="matching-item">
+            <img :src="selectedClothes.bottom.image" :alt="selectedClothes.bottom.name" />
+            <div class="label">裤子/裙子</div>
+          </div>
+          <div v-if="selectedClothes.shoes" class="matching-item">
+            <img :src="selectedClothes.shoes.image" :alt="selectedClothes.shoes.name" />
+            <div class="label">鞋子</div>
+          </div>
+          <div v-if="selectedClothes.accessory" class="matching-item">
+            <img :src="selectedClothes.accessory.image" :alt="selectedClothes.accessory.name" />
+            <div class="label">配饰</div>
+          </div>
+        </div>
+
+        <div v-if="!hasSelection" class="empty-state" style="padding: 30px;">
+          <div class="empty-icon">✨</div>
+          <p>从上方选择衣服进行搭配</p>
+        </div>
+
+        <div class="preview-actions">
+          <button class="btn btn-secondary" @click="clearSelection" :disabled="!hasSelection">🗑️ 清空选择</button>
+          <button class="btn btn-success" @click="saveMatch" :disabled="!hasSelection">💾 保存搭配</button>
+        </div>
+
+        <div v-if="savedMatches.length > 0" style="margin-top: 30px; padding-top: 30px; border-top: 2px solid #f0f0f0;">
+          <h3>📖 我的搭配记录</h3>
+          <div class="saved-matches">
+            <div v-for="(match, index) in savedMatches" :key="index" class="saved-match">
+              <div class="match-header">
+                <span>搭配 {{ index + 1 }}</span>
+                <button class="btn btn-danger btn-sm" @click="deleteMatch(index)">删除</button>
+              </div>
+              <div class="match-items">
+                <div v-for="(cloth, cat) in match" :key="cat" class="mini-item">
+                  <img :src="cloth.image" :alt="cloth.name" />
+                  <span class="mini-label">{{ getCategoryLabel(cat) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="toastMessage" class="toast">{{ toastMessage }}</div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, reactive } = Vue;
+
+    createApp({
+      setup() {
+        const activeTab = ref('upload');
+        const clothName = ref('');
+        const selectedCategory = ref('');
+        const imagePreview = ref('');
+        const fileInput = ref(null);
+        const filterCategory = ref('');
+        const selectedClothes = reactive({});
+        const toastMessage = ref('');
+
+        const categories = [
+          { value: 'top', label: '上衣' },
+          { value: 'bottom', label: '裤子/裙子' },
+          { value: 'shoes', label: '鞋子' },
+          { value: 'accessory', label: '配饰' },
+          { value: 'outerwear', label: '外套' }
+        ];
+
+        const matchCategories = [
+          { value: 'outerwear', label: '外套' },
+          { value: 'top', label: '上衣' },
+          { value: 'bottom', label: '裤子/裙子' },
+          { value: 'shoes', label: '鞋子' },
+          { value: 'accessory', label: '配饰' }
+        ];
+
+        const clothes = ref(JSON.parse(localStorage.getItem('clothes') || '[]'));
+        const savedMatches = ref(JSON.parse(localStorage.getItem('savedMatches') || '[]'));
+
+        const saveClothes = () => localStorage.setItem('clothes', JSON.stringify(clothes.value));
+        const saveMatches = () => localStorage.setItem('savedMatches', JSON.stringify(savedMatches.value));
+
+        const showToast = (msg) => { toastMessage.value = msg; setTimeout(() => toastMessage.value = '', 2000); };
+
+        const canSubmit = computed(() => clothName.value && selectedCategory.value && imagePreview.value);
+
+        const filteredClothes = computed(() => {
+          if (!filterCategory.value) return clothes.value;
+          return clothes.value.filter(c => c.category === filterCategory.value);
+        });
+
+        const hasSelection = computed(() => Object.keys(selectedClothes).length > 0);
+
+        const triggerUpload = () => fileInput.value?.click();
+
+        const handleFileSelect = (e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => imagePreview.value = e.target?.result;
+            reader.readAsDataURL(file);
+          }
+        };
+
+        const submitCloth = () => {
+          if (!canSubmit.value) return;
+          const newCloth = {
+            id: Date.now(),
+            name: clothName.value,
+            category: selectedCategory.value,
+            image: imagePreview.value
+          };
+          clothes.value.push(newCloth);
+          saveClothes();
+          clothName.value = '';
+          selectedCategory.value = '';
+          imagePreview.value = '';
+          if (fileInput.value) fileInput.value.value = '';
+          showToast('衣服上传成功！');
+        };
+
+        const getCategoryLabel = (value) => {
+          const cat = categories.find(c => c.value === value);
+          return cat ? cat.label : value;
+        };
+
+        const handleDelete = (id) => {
+          if (!confirm('确定要删除这件衣服吗？')) return;
+          clothes.value = clothes.value.filter(c => c.id !== id);
+          saveClothes();
+          showToast('删除成功');
+        };
+
+        const getClothesByCategory = (category) => clothes.value.filter(c => c.category === category);
+
+        const selectCloth = (category, cloth) => {
+          if (selectedClothes[category]?.id === cloth.id) {
+            delete selectedClothes[category];
+          } else {
+            selectedClothes[category] = cloth;
+          }
+        };
+
+        const clearSelection = () => Object.keys(selectedClothes).forEach(key => delete selectedClothes[key]);
+
+        const saveMatch = () => {
+          const match = { ...selectedClothes };
+          savedMatches.value.push(match);
+          saveMatches();
+          clearSelection();
+          showToast('搭配已保存！');
+        };
+
+        const deleteMatch = (index) => {
+          if (!confirm('确定要删除这个搭配吗？')) return;
+          savedMatches.value.splice(index, 1);
+          saveMatches();
+          showToast('删除成功');
+        };
+
+        return {
+          activeTab, clothName, selectedCategory, imagePreview, fileInput, filterCategory,
+          selectedClothes, toastMessage, categories, matchCategories, clothes, savedMatches,
+          canSubmit, filteredClothes, hasSelection,
+          triggerUpload, handleFileSelect, submitCloth, getCategoryLabel, handleDelete,
+          getClothesByCategory, selectCloth, clearSelection, saveMatch, deleteMatch
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
